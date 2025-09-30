@@ -1,0 +1,24 @@
+{
+  "configurations" : [
+    {
+      "id" : "748A525E-08D6-416C-8BD5-285BD2758994",
+      "name" : "Configuration 1",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "testTimeoutsEnabled" : true
+  },
+  "testTargets" : [
+    {
+      "target" : {
+        "containerPath" : "container:PokerApp.xcodeproj",
+        "identifier" : "7ED7AE9B2E8C3E2100DF9876",
+        "name" : "PokerAppTests"
+      }
+    }
+  ],
+  "version" : 1
+}
