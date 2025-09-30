@@ -240,6 +240,7 @@ struct JoinGameView: View {
                     HostRowView(host: host) {
                         joinHost(host)
                     }
+                    .buttonStyle(.plain)
                 }
             }
             #endif
@@ -512,11 +513,23 @@ struct HostRowView: View {
             
             Spacer()
             
+            #if os(macOS)
+            Button("Join") {
+                onJoin()
+            }
+            .buttonStyle(.plain)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .background(Color.blue)
+            .foregroundColor(.white)
+            .cornerRadius(8)
+            #else
             Button("Join") {
                 onJoin()
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.regular)
+            #endif
         }
         .padding(.vertical, 8)
     }
