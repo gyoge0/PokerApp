@@ -13,5 +13,10 @@ struct PokerAppApp: App {
         WindowGroup {
             ContentView()
         }
+        #if os(macOS)
+        .windowResizability(.automatic)
+        .defaultSize(width: 1000, height: 700)
+        .windowStyle(.titleBar)
+        #endif
     }
 }

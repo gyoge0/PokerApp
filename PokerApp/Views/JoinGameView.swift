@@ -51,68 +51,63 @@ struct JoinGameView: View {
     @State private var discoveredHosts: [DiscoveredHost] = []
     @State private var connectionState: ConnectionState = .idle
     @State private var selectedHost: DiscoveredHost?
-    @State private var showingLobby = false
     @State private var errorMessage: String?
     @State private var showingAlert = false
+    @EnvironmentObject private var navigationManager: NavigationManager
     
     var body: some View {
-        NavigationView {
-            VStack(spacing: 0) {
-                // Status Section
-                statusSection
-                
-                // Content Section
-                Group {
-                    switch connectionState {
-                    case .idle:
-                        emptyStateView
-                    case .browsing:
-                        if discoveredHosts.isEmpty {
-                            scanningView
-                        } else {
-                            hostsList
-                        }
-                    case .connecting(let host):
-                        connectingView(host: host)
-                    case .connected:
-                        connectedView
-                    case .failed:
-                        errorView
+        VStack(spacing: 0) {
+            // Status Section
+            statusSection
+            
+            // Content Section
+            Group {
+                switch connectionState {
+                case .idle:
+                    emptyStateView
+                case .browsing:
+                    if discoveredHosts.isEmpty {
+                        scanningView
+                    } else {
+                        hostsList
                     }
+                case .connecting(let host):
+                    connectingView(host: host)
+                case .connected:
+                    connectedView
+                case .failed:
+                    errorView
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .navigationTitle("Join Game")
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.large)
-            #elseif os(macOS)
-            .navigationSubtitle("Looking for nearby games...")
-            #endif
-            .toolbar {
-                ToolbarItemGroup(placement: toolbarPlacement) {
-                    if connectionState == .browsing {
-                        Button("Stop Scanning") {
-                            stopBrowsing()
-                        }
-                        .foregroundColor(.red)
-                    } else if connectionState == .idle || (connectionState.isError && discoveredHosts.isEmpty) {
-                        Button("Scan for Games") {
-                            startBrowsing()
-                        }
-                        .foregroundColor(.blue)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .navigationTitle("Join Game")
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.large)
+        #elseif os(macOS)
+        .navigationSubtitle("Looking for nearby games...")
+        #endif
+        .toolbar {
+            ToolbarItemGroup(placement: toolbarPlacement) {
+                if connectionState == .browsing {
+                    Button("Stop Scanning") {
+                        stopBrowsing()
                     }
-                    
-                    if connectionState == .browsing && !discoveredHosts.isEmpty {
-                        Button("Refresh") {
-                            refreshScan()
-                        }
+                    .foregroundColor(.red)
+                } else if connectionState == .idle || (connectionState.isError && discoveredHosts.isEmpty) {
+                    Button("Scan for Games") {
+                        startBrowsing()
+                    }
+                    .foregroundColor(.blue)
+                }
+                
+                if connectionState == .browsing && !discoveredHosts.isEmpty {
+                    Button("Refresh") {
+                        refreshScan()
                     }
                 }
             }
         }
-        #if os(iOS)
-        .navigationViewStyle(StackNavigationViewStyle())
-        #endif
         .alert("Connection Error", isPresented: $showingAlert) {
             Button("OK", role: .cancel) {
                 connectionState = .idle
@@ -120,11 +115,6 @@ struct JoinGameView: View {
         } message: {
             if let errorMessage = errorMessage {
                 Text(errorMessage)
-            }
-        }
-        .navigationDestination(isPresented: $showingLobby) {
-            if let selectedHost = selectedHost {
-                LobbyView(username: username, hostPeer: selectedHost.peerID)
             }
         }
         .onAppear {
@@ -283,6 +273,7 @@ struct JoinGameView: View {
             Button("Cancel") {
                 connectionState = .idle
                 multipeerService.stopBrowsing()
+                navigationManager.goBack()
             }
             .foregroundColor(.red)
             
@@ -437,9 +428,9 @@ struct JoinGameView: View {
                 try await multipeerService.joinHost(host.peerID)
                 await MainActor.run {
                     self.connectionState = .connected
-                    // Navigate to lobby after a brief delay
+                    // Navigate to game after a brief delay
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                        self.showingLobby = true
+                        navigationManager.navigate(to: .game(username: username, multipeerService: multipeerService))
                     }
                 }
             } catch {
@@ -545,39 +536,6 @@ struct HostRowView: View {
     }
 }
 
-// MARK: - Lobby View Placeholder
-
-struct LobbyView: View {
-    let username: String
-    let hostPeer: MCPeerID?
-    
-    var body: some View {
-        VStack(spacing: 20) {
-            Text("Game Lobby")
-                .font(.largeTitle)
-                .fontWeight(.bold)
-            
-            Text("Welcome, \(username)!")
-                .font(.headline)
-            
-            if let hostPeer = hostPeer {
-                Text("Connected to \(hostPeer.displayName)")
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-            }
-            
-            Text("Waiting for host to start the game...")
-                .multilineTextAlignment(.center)
-                .padding()
-            
-            Spacer()
-        }
-        .navigationTitle("Lobby")
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.large)
-        #endif
-    }
-}
 
 // MARK: - Connection State Extensions
 

@@ -14,42 +14,45 @@ struct HostGameView: View {
     @StateObject private var multipeerService = DummyMultipeerService()
     @State private var gameName: String = "Poker Night"
     @State private var startingChips: Int = 1000
-    @State private var showingGameView = false
     @State private var showingAlert = false
     @State private var alertMessage = ""
     @State private var isStartingGame = false
-    @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var navigationManager: NavigationManager
     
     private let minChips = 500
     private let maxChips = 5000
     private let chipStep = 100
     
     var body: some View {
-        #if os(macOS)
         contentView
             .navigationTitle("Host Game")
+            #if os(iOS) || os(iPadOS)
+            .navigationBarTitleDisplayMode(.large)
+            .navigationBarBackButtonHidden(true)
+            .gesture(
+                // Disable swipe-to-go-back gesture
+                DragGesture()
+                    .onChanged { _ in }
+            )
+            #endif
             .toolbar {
+                #if os(macOS)
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") {
-                        handleLeaveGame()
+                        navigationManager.navigateToLandingWithConfirmation()
                     }
                 }
+                #else
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button(action: {
+                        navigationManager.navigateToLandingWithConfirmation()
+                    }) {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 16, weight: .medium))
+                    }
+                }
+                #endif
             }
-        #else
-        NavigationView {
-            contentView
-                .navigationTitle("Host Game")
-                .navigationBarTitleDisplayMode(.large)
-                .toolbar {
-                    ToolbarItem(placement: .navigationBarLeading) {
-                        Button("Cancel") {
-                            handleLeaveGame()
-                        }
-                    }
-                }
-        }
-        .navigationViewStyle(StackNavigationViewStyle())
-        #endif
     }
     
     private var contentView: some View {
@@ -79,23 +82,11 @@ struct HostGameView: View {
         } message: {
             Text(alertMessage)
         }
-        .background(
-            NavigationLink(
-                destination: GameView(multipeerService: multipeerService, username: username) {
-                    handleLeaveGame()
-                },
-                isActive: $showingGameView
-            ) {
-                EmptyView()
-            }
-        )
         .onAppear {
             startHosting()
         }
         .onDisappear {
-            if !showingGameView {
-                multipeerService.stopHosting()
-            }
+            multipeerService.stopHosting()
         }
     }
     
@@ -390,10 +381,10 @@ struct HostGameView: View {
                 try await Task.sleep(nanoseconds: 500_000_000) // 0.5 seconds
                 
                 await MainActor.run {
-                    print("🚀 Setting showingGameView = true")
-                    showingGameView = true
+                    print("🚀 Navigating to game")
+                    navigationManager.navigate(to: .game(username: username, multipeerService: multipeerService))
                     isStartingGame = false
-                    print("🚀 showingGameView is now: \(showingGameView)")
+                    print("🚀 Navigation to game completed")
                 }
             } catch {
                 await MainActor.run {
@@ -407,7 +398,7 @@ struct HostGameView: View {
     
     private func handleLeaveGame() {
         multipeerService.stopHosting()
-        dismiss()
+        navigationManager.navigateToLandingWithConfirmation()
     }
     
     private func formatConnectionTime(_ date: Date) -> String {

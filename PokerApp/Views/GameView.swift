@@ -19,12 +19,21 @@ struct GameView: View {
     @State private var receivedMessages: [MultipeerMessage] = []
     @State private var currentGameState: GameState?
     @State private var cancellables = Set<AnyCancellable>()
-    @State private var showingLeaveAlert = false
+    @EnvironmentObject private var navigationManager: NavigationManager
     
     // MARK: - Body
     var body: some View {
         #if os(macOS)
         macOSContent
+            .navigationTitle("Poker Game")
+            .navigationBarBackButtonHidden(true)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Leave Game") {
+                        navigationManager.navigateToLandingWithConfirmation()
+                    }
+                }
+            }
         #else
         iOSContent
         #endif
@@ -35,75 +44,44 @@ struct GameView: View {
     #if os(macOS)
     private var macOSContent: some View {
         VStack(spacing: 20) {
-            headerSection
             mainContent
         }
         .padding()
-        .frame(minWidth: 800, minHeight: 600)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear(perform: setupMessageListener)
-        .alert("Leave Game", isPresented: $showingLeaveAlert) {
-            Button("Cancel", role: .cancel) { }
-            Button("Leave", role: .destructive) {
-                onLeave()
-            }
-        } message: {
-            Text("Are you sure you want to leave the game?")
-        }
     }
     #endif
     
     #if os(iOS)
     private var iOSContent: some View {
-        NavigationView {
-            ScrollView {
-                VStack(spacing: 20) {
-                    mainContent
-                }
-                .padding()
+        ScrollView {
+            VStack(spacing: 20) {
+                mainContent
             }
-            .navigationTitle("Poker Game")
-            .navigationBarTitleDisplayMode(.large)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Leave") {
-                        showingLeaveAlert = true
-                    }
-                    .foregroundColor(.red)
+            .padding()
+        }
+        .navigationTitle("Poker Game")
+        .navigationBarTitleDisplayMode(.large)
+        .navigationBarBackButtonHidden(true)
+        .gesture(
+            // Disable swipe-to-go-back gesture
+            DragGesture()
+                .onChanged { _ in }
+        )
+        .toolbar {
+            ToolbarItem(placement: .navigationBarLeading) {
+                Button(action: {
+                    navigationManager.navigateToLandingWithConfirmation()
+                }) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 16, weight: .medium))
                 }
             }
         }
         .onAppear(perform: setupMessageListener)
-        .alert("Leave Game", isPresented: $showingLeaveAlert) {
-            Button("Cancel", role: .cancel) { }
-            Button("Leave", role: .destructive) {
-                onLeave()
-            }
-        } message: {
-            Text("Are you sure you want to leave the game?")
-        }
     }
     #endif
     
-    // MARK: - Header Section (macOS)
-    
-    #if os(macOS)
-    private var headerSection: some View {
-        HStack {
-            Text("Poker Game")
-                .font(.largeTitle)
-                .fontWeight(.bold)
-            
-            Spacer()
-            
-            Button("Leave Game") {
-                showingLeaveAlert = true
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .tint(.red)
-        }
-    }
-    #endif
     
     // MARK: - Main Content
     
