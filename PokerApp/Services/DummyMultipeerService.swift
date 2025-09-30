@@ -51,6 +51,9 @@ class DummyMultipeerService: MultipeerServiceProtocol {
             try await Task.sleep(nanoseconds: 2_000_000_000)
             await addDummyPlayer(username: "Alice", isHost: false)
         }
+        
+        // Send initial game state
+        await simulateGameStateReceived()
     }
     
     func stopHosting() {
@@ -122,6 +125,40 @@ class DummyMultipeerService: MultipeerServiceProtocol {
         
         // Echo the message back (simulate receiving it)
         messageReceivedSubject.send(message)
+        
+        // If it's a game start message, update the game state
+        if message.type == MultipeerMessageType.gameStart {
+            await simulateGameStart()
+        }
+    }
+    
+    func simulateGameStart() async {
+        print("🎮 [DUMMY] Game starting!")
+        
+        // Simulate updated game state when game starts
+        let gameStartPlayers = [
+            Player(id: UUID(), name: currentUsername ?? "Host", chipCount: 1000, seatPosition: 0),
+            Player(id: UUID(), name: "Alice", chipCount: 1000, seatPosition: 1)
+        ]
+        
+        var gameState = GameState(
+            players: gameStartPlayers,
+            smallBlind: 10,
+            bigBlind: 20
+        )
+        
+        // Update game state to reflect game start
+        gameState.phase = GamePhase.preflop
+        gameState.currentBet = 20 // Big blind
+        gameState.currentPlayerIndex = 1
+        
+        do {
+            let data = try JSONEncoder().encode(gameState)
+            let message = MultipeerMessage(type: MultipeerMessageType.gameStateUpdate, fromPeer: "Host", data: data)
+            messageReceivedSubject.send(message)
+        } catch {
+            print("❌ [DUMMY] Failed to encode game start state: \(error)")
+        }
     }
     
     func disconnect() {
@@ -165,19 +202,13 @@ class DummyMultipeerService: MultipeerServiceProtocol {
         
         let dummyGameState = GameState(
             players: dummyPlayers,
-            communityCards: [],
-            pot: 0,
-            currentBet: 0,
-            phase: .waiting,
-            dealerPosition: 0,
-            currentPlayerIndex: 0,
             smallBlind: 10,
             bigBlind: 20
         )
         
         do {
             let data = try JSONEncoder().encode(dummyGameState)
-            let message = MultipeerMessage(type: .gameStateUpdate, fromPeer: "Host", data: data)
+            let message = MultipeerMessage(type: MultipeerMessageType.gameStateUpdate, fromPeer: "Host", data: data)
             messageReceivedSubject.send(message)
         } catch {
             print("❌ [DUMMY] Failed to encode dummy game state: \(error)")
