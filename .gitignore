@@ -1,0 +1,11 @@
+PokerApp.xcodeproj/xcuserdata/
+PokerApp.xcodeproj/project.xcworkspace/xcuserdata/
+PokerApp.xcodeproj/project.xcworkspace/contents.xcworkspacedata
+build/
+DerivedData/
+*.dSYM.zip
+*.ipa
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
