@@ -1,18 +1,18 @@
 # BluetoothPoker - Claude Development Notes
 
 ## Project Overview
-A React Native app for playing poker over Bluetooth Low Energy (BLE) in offline environments like airplanes.
+A SwiftUI iOS app for playing poker over Bluetooth Low Energy (BLE) in offline environments like airplanes.
 
 ## Technical Decisions
 
 ### Framework
-- **React Native** - Best BLE library support and cross-platform compatibility
-- Primary BLE library: `react-native-ble-plx`
-- **Package Manager**: Bun
-- **Linting/Formatting**: Biome with 4-space indent
-- **Styling**: NativeWind (Tailwind CSS for React Native)
-- **Poker Engine**: `poker-evaluator` (actively maintained, 22M hands/sec evaluation)
-  - Note: If library doesn't meet needs, will implement custom poker logic from scratch
+- **SwiftUI** - Native iOS development with excellent Core Bluetooth integration
+- **Core Bluetooth** - Native iOS BLE framework for optimal performance
+- **Swift Package Manager** - Native dependency management
+- **SwiftLint** - Code linting and formatting
+- **Xcode** - IDE with built-in debugging and testing tools
+- **Poker Engine**: Custom Swift implementation for poker logic and hand evaluation
+  - Note: Will implement poker logic from scratch using Swift for optimal performance
 
 ### Architecture
 - **Host-centric model**: One device acts as BLE Central (dealer/server)
@@ -21,11 +21,12 @@ A React Native app for playing poker over Bluetooth Low Energy (BLE) in offline 
 - Support for 2-8 players (BLE connection limit)
 
 ### BLE Implementation
-- Custom GATT service for poker game
+- Custom GATT service for poker game using Core Bluetooth
 - Key characteristics:
-  - Player actions (write to host)
-  - Game updates (notifications from host) 
+  - Player actions (CBCharacteristic with write properties)
+  - Game updates (CBCharacteristic with notify properties)
   - Player registration/seating
+- CBCentralManager for host, CBPeripheralManager for players
 - ~100ms latency acceptable for poker gameplay
 
 ### Simplifying Assumptions
