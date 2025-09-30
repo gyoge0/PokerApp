@@ -11,7 +11,7 @@ import MultipeerConnectivity
 struct HostGameView: View {
     let username: String
     
-    @StateObject private var multipeerService = DummyMultipeerService()
+    @StateObject private var multipeerService = RealMultipeerService()
     @State private var gameName: String = "Poker Night"
     @State private var startingChips: Int = 1000
     @State private var showingAlert = false
@@ -86,7 +86,9 @@ struct HostGameView: View {
             startHosting()
         }
         .onDisappear {
-            multipeerService.stopHosting()
+            // Don't stop hosting when starting a game - the session should continue
+            // Only stop advertising to prevent new connections during game
+            multipeerService.stopAdvertising()
         }
     }
     

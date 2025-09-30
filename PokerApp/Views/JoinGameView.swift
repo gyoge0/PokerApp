@@ -7,6 +7,7 @@
 
 import SwiftUI
 import MultipeerConnectivity
+import Combine
 
 struct DiscoveredHost: Identifiable {
     let id = UUID()
@@ -47,12 +48,13 @@ enum ConnectionState: Equatable {
 struct JoinGameView: View {
     let username: String
     
-    @StateObject private var multipeerService = DummyMultipeerService()
+    @StateObject private var multipeerService = RealMultipeerService()
     @State private var discoveredHosts: [DiscoveredHost] = []
     @State private var connectionState: ConnectionState = .idle
     @State private var selectedHost: DiscoveredHost?
     @State private var errorMessage: String?
     @State private var showingAlert = false
+    @State private var cancellables = Set<AnyCancellable>()
     @EnvironmentObject private var navigationManager: NavigationManager
     
     var body: some View {
@@ -388,8 +390,8 @@ struct JoinGameView: View {
         Task {
             do {
                 try await multipeerService.startBrowsing()
-                // Simulate discovering hosts after a delay
-                await simulateHostDiscovery()
+                // Listen for real peer discovery through MultipeerConnectivity
+                setupPeerDiscoveryListener()
             } catch {
                 await MainActor.run {
                     self.errorMessage = error.localizedDescription
@@ -407,17 +409,46 @@ struct JoinGameView: View {
     
     private func refreshScan() {
         discoveredHosts.removeAll()
-        
-        Task {
-            await simulateHostDiscovery()
-        }
+        stopBrowsing()
+        startBrowsing()
     }
     
     @MainActor
     private func refreshList() async {
-        // Simulate refresh delay
-        try? await Task.sleep(nanoseconds: 1_000_000_000)
-        await simulateHostDiscovery()
+        // Brief delay for UI feedback
+        try? await Task.sleep(nanoseconds: 500_000_000)
+        refreshScan()
+    }
+    
+    private func setupPeerDiscoveryListener() {
+        // Listen for peer discovery
+        multipeerService.peerDiscovered
+            .sink { [self] (peerID, discoveryInfo) in
+                guard let info = discoveryInfo,
+                      let gameName = info["gameName"],
+                      let hostUsername = info["hostUsername"] else {
+                    return
+                }
+                
+                let discoveredHost = DiscoveredHost(
+                    peerID: peerID,
+                    gameName: gameName,
+                    hostUsername: hostUsername
+                )
+                
+                // Add if not already discovered
+                if !discoveredHosts.contains(where: { $0.peerID == peerID }) {
+                    discoveredHosts.append(discoveredHost)
+                }
+            }
+            .store(in: &cancellables)
+        
+        // Listen for peer loss
+        multipeerService.peerLost
+            .sink { [self] peerID in
+                discoveredHosts.removeAll { $0.peerID == peerID }
+            }
+            .store(in: &cancellables)
     }
     
     private func joinHost(_ host: DiscoveredHost) {
@@ -426,7 +457,7 @@ struct JoinGameView: View {
         
         Task {
             do {
-                try await multipeerService.joinHost(host.peerID)
+                try await multipeerService.joinHost(host.peerID, username: username)
                 await MainActor.run {
                     self.connectionState = .connected
                     // Navigate to game after a brief delay
@@ -444,37 +475,6 @@ struct JoinGameView: View {
         }
     }
     
-    // MARK: - Simulation Helpers
-    
-    private func simulateHostDiscovery() async {
-        // Simulate network delay
-        try? await Task.sleep(nanoseconds: 1_500_000_000)
-        
-        await MainActor.run {
-            // Only add hosts if we're still browsing
-            guard case .browsing = connectionState else { return }
-            
-            let simulatedHosts = [
-                DiscoveredHost(
-                    peerID: MCPeerID(displayName: "Alice's iPhone"),
-                    gameName: "Friday Night Poker",
-                    hostUsername: "Alice"
-                ),
-                DiscoveredHost(
-                    peerID: MCPeerID(displayName: "Bob's iPad"),
-                    gameName: "High Stakes",
-                    hostUsername: "Bob"
-                ),
-                DiscoveredHost(
-                    peerID: MCPeerID(displayName: "Charlie's Mac"),
-                    gameName: "Casual Game",
-                    hostUsername: "Charlie"
-                )
-            ]
-            
-            self.discoveredHosts = simulatedHosts
-        }
-    }
 }
 
 // MARK: - Host Row View

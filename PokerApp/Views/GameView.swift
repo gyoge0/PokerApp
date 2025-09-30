@@ -11,7 +11,7 @@ import Combine
 
 struct GameView: View {
     // MARK: - Properties
-    @ObservedObject var multipeerService: DummyMultipeerService
+    @ObservedObject var multipeerService: RealMultipeerService
     let username: String
     let onLeave: () -> Void
     
@@ -373,7 +373,7 @@ private struct MessageRow: View {
 
 #Preview {
     GameView(
-        multipeerService: DummyMultipeerService(),
+        multipeerService: RealMultipeerService(),
         username: "TestUser"
     ) {
         print("Left game")

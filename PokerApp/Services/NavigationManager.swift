@@ -12,7 +12,7 @@ enum NavigationDestination: Hashable {
     case landing
     case host(username: String)
     case join(username: String)
-    case game(username: String, multipeerService: DummyMultipeerService)
+    case game(username: String, multipeerService: RealMultipeerService)
     
     // Hashable conformance
     func hash(into hasher: inout Hasher) {

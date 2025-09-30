@@ -64,12 +64,13 @@ protocol MultipeerServiceProtocol: ObservableObject {
     // Host functions
     func startHosting(gameName: String, username: String) async throws
     func stopHosting()
+    func stopAdvertising()
     func kickPeer(_ peerID: MCPeerID) async
     
     // Client functions  
     func startBrowsing() async throws
     func stopBrowsing()
-    func joinHost(_ peerID: MCPeerID) async throws
+    func joinHost(_ peerID: MCPeerID, username: String) async throws
     
     // Communication
     func sendMessage(_ message: MultipeerMessage, to peers: [MCPeerID]?) async throws

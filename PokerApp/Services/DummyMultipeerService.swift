@@ -64,6 +64,11 @@ class DummyMultipeerService: MultipeerServiceProtocol {
         currentGameName = nil
     }
     
+    func stopAdvertising() {
+        print("📡 [DUMMY] Stopped advertising")
+        // In dummy implementation, just log - no actual advertising to stop
+    }
+    
     func kickPeer(_ peerID: MCPeerID) async {
         print("👢 [DUMMY] Kicked peer: \(peerID.displayName)")
         connectedPeers.removeAll { $0.peerID == peerID }
@@ -87,7 +92,7 @@ class DummyMultipeerService: MultipeerServiceProtocol {
         print("🛑 [DUMMY] Stopped browsing")
     }
     
-    func joinHost(_ peerID: MCPeerID) async throws {
+    func joinHost(_ peerID: MCPeerID, username: String) async throws {
         print("🔗 [DUMMY] Joining host: \(peerID.displayName)")
         isConnected = true
         

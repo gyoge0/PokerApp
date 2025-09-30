@@ -34,9 +34,22 @@
 		7ED7AEEB2E8C434B00DF9876 /* TestPlan.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = TestPlan.xctestplan; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		7EE268252E8C78AB00B77896 /* Exceptions for "PokerApp" folder in "PokerApp" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 7ED7AE8E2E8C3E2000DF9876 /* PokerApp */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		7ED7AE912E8C3E2000DF9876 /* PokerApp */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				7EE268252E8C78AB00B77896 /* Exceptions for "PokerApp" folder in "PokerApp" target */,
+			);
 			path = PokerApp;
 			sourceTree = "<group>";
 		};
@@ -405,6 +418,10 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = PokerApp/Info.plist;
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "This app uses bluetooth to discover and connect to nearby poker games via MultipeerConnectivity.";
+				INFOPLIST_KEY_NSBluetoothWhileInUseUsageDescription = "This app uses bluetooth to discover and connect to nearby poker games via MultipeerConnectivity.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "This app uses local network to discover and connect to nearby poker games via MultipeerConnectivity.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
@@ -449,6 +466,10 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = PokerApp/Info.plist;
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "This app uses bluetooth to discover and connect to nearby poker games via MultipeerConnectivity.";
+				INFOPLIST_KEY_NSBluetoothWhileInUseUsageDescription = "This app uses bluetooth to discover and connect to nearby poker games via MultipeerConnectivity.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "This app uses local network to discover and connect to nearby poker games via MultipeerConnectivity.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
