@@ -43,10 +43,15 @@ struct ContentView: View {
             HostGameView(username: username)
         case .join(let username):
             JoinGameView(username: username)
-        case .game(let username, let multipeerService):
-            GameView(multipeerService: multipeerService, username: username) {
-                navigationManager.navigateToLandingWithConfirmation()
-            }
+        case .game(let username, let multipeerService, let pokerGameService):
+            GameView(
+                multipeerService: multipeerService, 
+                username: username, 
+                onLeave: {
+                    navigationManager.navigateToLandingWithConfirmation()
+                }, 
+                pokerGameService: pokerGameService
+            )
         }
     }
 }

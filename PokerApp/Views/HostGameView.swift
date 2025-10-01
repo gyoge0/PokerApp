@@ -12,6 +12,7 @@ struct HostGameView: View {
     let username: String
     
     @StateObject private var multipeerService = RealMultipeerService()
+    @StateObject private var pokerGameService = PokerGameService()
     @State private var gameName: String = "Poker Night"
     @State private var startingChips: Int = 1000
     @State private var showingAlert = false
@@ -375,16 +376,33 @@ struct HostGameView: View {
         
         Task {
             do {
-                // Send game start message to all players
+                // 1. Setup players in poker game from connected peers
+                setupPokerGame()
+                
+                // 2. Start the actual poker game (deals cards, etc.)
+                let gameStarted = pokerGameService.startGame()
+                guard gameStarted else {
+                    await MainActor.run {
+                        alertMessage = "Failed to start poker game - not enough players"
+                        showingAlert = true
+                        isStartingGame = false
+                    }
+                    return
+                }
+                
+                // 3. Send game start message to all players
                 let gameStartMessage = MultipeerMessage(type: MultipeerMessageType.gameStart, fromPeer: username)
                 try await multipeerService.broadcastMessage(gameStartMessage)
                 
-                // Small delay to ensure message is processed
+                // 4. Send initial game state to all players
+                try await multipeerService.sendGameState(pokerGameService.gameState)
+                
+                // Small delay to ensure messages are processed
                 try await Task.sleep(nanoseconds: 500_000_000) // 0.5 seconds
                 
                 await MainActor.run {
                     print("🚀 Navigating to game")
-                    navigationManager.navigate(to: .game(username: username, multipeerService: multipeerService))
+                    navigationManager.navigate(to: .game(username: username, multipeerService: multipeerService, pokerGameService: pokerGameService))
                     isStartingGame = false
                     print("🚀 Navigation to game completed")
                 }
@@ -396,6 +414,21 @@ struct HostGameView: View {
                 }
             }
         }
+    }
+    
+    @MainActor
+    private func setupPokerGame() {
+        // Add all connected players to the poker game
+        for peer in multipeerService.connectedPeers {
+            let success = pokerGameService.addPlayer(name: peer.username, chipCount: startingChips)
+            if !success {
+                print("⚠️ Failed to add player: \(peer.username)")
+            } else {
+                print("✅ Added player to poker game: \(peer.username)")
+            }
+        }
+        
+        print("🎮 Poker game setup complete with \(pokerGameService.gameState.players.count) players")
     }
     
     private func handleLeaveGame() {

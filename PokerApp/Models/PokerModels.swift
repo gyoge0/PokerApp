@@ -127,6 +127,10 @@ struct GameState: Codable {
     var smallBlind: Int
     var bigBlind: Int
     var deck: [Card]
+    var lastHandWinner: Player?
+    var lastHandPot: Int?
+    var lastRaiserIndex: Int?
+    var autoAdvanceMessage: String?
     
     init(players: [Player], smallBlind: Int = 10, bigBlind: Int = 20) {
         self.players = players
@@ -139,5 +143,9 @@ struct GameState: Codable {
         self.smallBlind = smallBlind
         self.bigBlind = bigBlind
         self.deck = Deck.createShuffledDeck()
+        self.lastHandWinner = nil
+        self.lastHandPot = nil
+        self.lastRaiserIndex = nil
+        self.autoAdvanceMessage = nil
     }
 }

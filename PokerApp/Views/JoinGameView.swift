@@ -462,7 +462,7 @@ struct JoinGameView: View {
                     self.connectionState = .connected
                     // Navigate to game after a brief delay
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                        navigationManager.navigate(to: .game(username: username, multipeerService: multipeerService))
+                        navigationManager.navigate(to: .game(username: username, multipeerService: multipeerService, pokerGameService: nil))
                     }
                 }
             } catch {

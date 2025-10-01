@@ -135,6 +135,9 @@ class PokerGameService: ObservableObject {
         gameState.pot += additionalAmount
         gameState.currentBet = totalBet
         
+        // Track who made the last raise
+        gameState.lastRaiserIndex = playerIndex
+        
         for i in gameState.players.indices {
             if i != playerIndex {
                 gameState.players[i].hasActedThisRound = false
@@ -190,7 +193,42 @@ class PokerGameService: ObservableObject {
         }
         
         let currentBet = gameState.currentBet
-        return activePlayers.allSatisfy { $0.currentBet == currentBet && $0.hasActedThisRound }
+        let allPlayersMatchedBet = activePlayers.allSatisfy { $0.currentBet == currentBet && $0.hasActedThisRound }
+        
+        // Standard round completion
+        if allPlayersMatchedBet {
+            return true
+        }
+        
+        // Auto-advance: If there was a raise and all other players either called or folded,
+        // the round is complete (don't make the raiser act again)
+        if let lastRaiserIndex = gameState.lastRaiserIndex,
+           lastRaiserIndex < gameState.players.count {
+            
+            let otherActivePlayers = activePlayers.filter { player in
+                if let playerIndex = gameState.players.firstIndex(where: { $0.id == player.id }) {
+                    return playerIndex != lastRaiserIndex
+                }
+                return false
+            }
+            
+            // Check if all other active players have acted and matched the current bet
+            let allOthersResponded = otherActivePlayers.allSatisfy { $0.currentBet == currentBet && $0.hasActedThisRound }
+            
+            if allOthersResponded && otherActivePlayers.count > 0 {
+                print("🚀 Auto-advancing: All players responded to raise, no re-raise possible")
+                gameState.autoAdvanceMessage = "All players responded to raise - advancing to next round"
+                
+                // Clear the message after a delay
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                    self.gameState.autoAdvanceMessage = nil
+                }
+                
+                return true
+            }
+        }
+        
+        return false
     }
     
     private func advanceToNextPhase() {
@@ -230,6 +268,8 @@ class PokerGameService: ObservableObject {
     
     private func resetBettingRound() {
         gameState.currentBet = 0
+        gameState.lastRaiserIndex = nil
+        gameState.autoAdvanceMessage = nil
         for i in gameState.players.indices {
             gameState.players[i].currentBet = 0
             gameState.players[i].hasActedThisRound = false
@@ -273,6 +313,11 @@ class PokerGameService: ObservableObject {
     }
     
     private func endHand(winner: Player) {
+        // Store winner info for display
+        gameState.lastHandWinner = winner
+        gameState.lastHandPot = gameState.pot
+        
+        // Award chips to winner
         if let winnerIndex = gameState.players.firstIndex(where: { $0.id == winner.id }) {
             gameState.players[winnerIndex].chipCount += gameState.pot
         }
@@ -282,8 +327,25 @@ class PokerGameService: ObservableObject {
             gameState.phase = .gameOver
             isGameActive = false
         } else {
-            gameState.phase = .waiting
+            // Transition to showdown phase to display winner and allow next hand
+            gameState.phase = .showdown
         }
+    }
+    
+    func startNextHand() {
+        guard isGameActive else { return }
+        
+        // Clear previous hand winner info
+        gameState.lastHandWinner = nil
+        gameState.lastHandPot = nil
+        
+        resetForNewHand()
+        dealInitialCards()
+        postBlinds()
+        gameState.phase = .preflop
+        
+        // Notify that the game state has changed for the new hand
+        objectWillChange.send()
     }
     
     private func resetForNewHand() {
@@ -329,6 +391,8 @@ class PokerGameService: ObservableObject {
         gameState.pot += bigBlindAmount
         
         gameState.currentBet = bigBlindAmount
+        // Big blind is the initial "raiser" in preflop
+        gameState.lastRaiserIndex = bigBlindPos
         gameState.currentPlayerIndex = getFirstPlayerPosition()
     }
     
